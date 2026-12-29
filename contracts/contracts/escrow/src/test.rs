@@ -7,7 +7,8 @@ use soroban_sdk::{
 };
 
 fn create_token_contract<'a>(env: &Env, admin: &Address) -> Address {
-    env.register_stellar_asset_contract_v2(admin.clone()).address()
+    env.register_stellar_asset_contract_v2(admin.clone())
+        .address()
 }
 
 struct TestSetup {
@@ -129,7 +130,14 @@ fn test_happy_path() {
     let milestones = vec![&env, milestone_1, milestone_2];
 
     // Initialize
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
 
     // Verify getters
     assert_eq!(escrow.get_client(), setup.client);
@@ -140,7 +148,10 @@ fn test_happy_path() {
 
     let fetched_milestones = escrow.get_milestones();
     assert_eq!(fetched_milestones.len(), 2);
-    assert_eq!(fetched_milestones.get(0).unwrap().status, MilestoneStatus::Created);
+    assert_eq!(
+        fetched_milestones.get(0).unwrap().status,
+        MilestoneStatus::Created
+    );
 
     // Fund
     escrow.fund();
@@ -152,21 +163,33 @@ fn test_happy_path() {
     assert_eq!(token_client.balance(&escrow.address), 300);
 
     let updated_milestones = escrow.get_milestones();
-    assert_eq!(updated_milestones.get(0).unwrap().status, MilestoneStatus::Funded);
+    assert_eq!(
+        updated_milestones.get(0).unwrap().status,
+        MilestoneStatus::Funded
+    );
 
     // Submit Milestone 1
     escrow.start_milestone(&1);
     escrow.submit_milestone(&1);
-    assert_eq!(escrow.get_milestones().get(0).unwrap().status, MilestoneStatus::Submitted);
+    assert_eq!(
+        escrow.get_milestones().get(0).unwrap().status,
+        MilestoneStatus::Submitted
+    );
 
     // Approve Milestone 1 by client
     escrow.approve(&1);
-    assert_eq!(escrow.get_milestones().get(0).unwrap().status, MilestoneStatus::Approved);
+    assert_eq!(
+        escrow.get_milestones().get(0).unwrap().status,
+        MilestoneStatus::Approved
+    );
     assert_eq!(escrow.has_client_approval(&1), true);
 
     // Release Milestone 1 by client (client-only authorization)
     escrow.release(&1, &setup.client);
-    assert_eq!(escrow.get_milestones().get(0).unwrap().status, MilestoneStatus::Released);
+    assert_eq!(
+        escrow.get_milestones().get(0).unwrap().status,
+        MilestoneStatus::Released
+    );
 
     // Verify token payout and escrow balance tracking
     assert_eq!(token_client.balance(&setup.freelancer), 100);
@@ -185,11 +208,15 @@ fn test_admin_can_update_token_allowlist() {
         Some(setup.token_address.clone())
     );
 
-    setup.escrow_client.set_supported_token(&setup.token_address, &false);
+    setup
+        .escrow_client
+        .set_supported_token(&setup.token_address, &false);
     assert!(!setup.escrow_client.is_supported_token(&setup.token_address));
     assert_eq!(setup.escrow_client.get_supported_tokens().len(), 0);
 
-    setup.escrow_client.set_supported_token(&setup.token_address, &true);
+    setup
+        .escrow_client
+        .set_supported_token(&setup.token_address, &true);
     assert!(setup.escrow_client.is_supported_token(&setup.token_address));
 }
 
@@ -210,7 +237,14 @@ fn test_voluntary_refund() {
     };
     let milestones = vec![&env, milestone];
 
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
     escrow.fund();
 
     // Freelancer triggers voluntary refund
@@ -230,11 +264,7 @@ fn test_voluntary_refund() {
 fn test_permissionless_state_queries_track_funding_release_and_refund() {
     let setup = setup_test();
     let env = setup.env.clone();
-    let milestones = vec![
-        &env,
-        milestone(&env, 1, 100),
-        milestone(&env, 2, 200),
-    ];
+    let milestones = vec![&env, milestone(&env, 1, 100), milestone(&env, 2, 200)];
     setup.escrow_client.initialize(
         &setup.admin,
         &setup.pause_authority,
@@ -256,13 +286,25 @@ fn test_permissionless_state_queries_track_funding_release_and_refund() {
     assert_eq!(created.remaining_balance, 0);
     assert_eq!(created.status, EscrowStatus::Created);
 
-    let event_count = env.events().all().filter_by_contract(&setup.contract_id).events().len();
+    let event_count = env
+        .events()
+        .all()
+        .filter_by_contract(&setup.contract_id)
+        .events()
+        .len();
     assert_eq!(setup.escrow_client.get_escrow_state(), created);
     assert_eq!(
         setup.escrow_client.get_milestone_state(&1).remaining_amount,
         100
     );
-    assert_eq!(env.events().all().filter_by_contract(&setup.contract_id).events().len(), event_count);
+    assert_eq!(
+        env.events()
+            .all()
+            .filter_by_contract(&setup.contract_id)
+            .events()
+            .len(),
+        event_count
+    );
 
     setup.escrow_client.fund();
     let funded = setup.escrow_client.get_escrow_state();
@@ -353,7 +395,14 @@ fn test_dispute_and_resolve_to_freelancer() {
     };
     let milestones = vec![&env, milestone];
 
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
     escrow.fund();
     escrow.start_milestone(&1);
     escrow.submit_milestone(&1);
@@ -361,7 +410,10 @@ fn test_dispute_and_resolve_to_freelancer() {
 
     // Client disputes the milestone
     escrow.dispute(&1, &setup.client);
-    assert_eq!(escrow.get_milestones().get(0).unwrap().status, MilestoneStatus::Disputed);
+    assert_eq!(
+        escrow.get_milestones().get(0).unwrap().status,
+        MilestoneStatus::Disputed
+    );
 
     // Arbiter resolves dispute in freelancer's favor
     escrow.resolve_dispute(&1, &true);
@@ -370,7 +422,10 @@ fn test_dispute_and_resolve_to_freelancer() {
     let token_client = token::Client::new(&env, &setup.token_address);
     assert_eq!(token_client.balance(&setup.freelancer), 400);
     assert_eq!(token_client.balance(&setup.client), 600);
-    assert_eq!(escrow.get_milestones().get(0).unwrap().status, MilestoneStatus::Resolved);
+    assert_eq!(
+        escrow.get_milestones().get(0).unwrap().status,
+        MilestoneStatus::Resolved
+    );
     assert_eq!(escrow.get_escrow_state().released_amount, 400);
     assert_eq!(escrow.get_escrow_state().refunded_amount, 0);
 }
@@ -392,14 +447,24 @@ fn test_dispute_and_resolve_to_client() {
     };
     let milestones = vec![&env, milestone];
 
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
     escrow.fund();
     escrow.start_milestone(&1);
     escrow.submit_milestone(&1);
 
     // Freelancer disputes milestone (perhaps client won't approve)
     escrow.dispute(&1, &setup.freelancer);
-    assert_eq!(escrow.get_milestones().get(0).unwrap().status, MilestoneStatus::Disputed);
+    assert_eq!(
+        escrow.get_milestones().get(0).unwrap().status,
+        MilestoneStatus::Disputed
+    );
 
     // Arbiter resolves dispute in client's favor
     escrow.resolve_dispute(&1, &false);
@@ -408,7 +473,10 @@ fn test_dispute_and_resolve_to_client() {
     let token_client = token::Client::new(&env, &setup.token_address);
     assert_eq!(token_client.balance(&setup.client), 1000);
     assert_eq!(token_client.balance(&setup.freelancer), 0);
-    assert_eq!(escrow.get_milestones().get(0).unwrap().status, MilestoneStatus::Resolved);
+    assert_eq!(
+        escrow.get_milestones().get(0).unwrap().status,
+        MilestoneStatus::Resolved
+    );
 }
 
 #[test]
@@ -429,9 +497,23 @@ fn test_double_initialization_fails() {
     };
     let milestones = vec![&env, milestone];
 
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
     // Double initialize should trigger AlreadyInitialized error (error code 1)
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
 }
 
 #[test]
@@ -452,7 +534,14 @@ fn test_zero_amount_fails() {
     };
     let milestones = vec![&env, milestone];
 
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
 }
 
 #[test]
@@ -473,7 +562,14 @@ fn test_unauthorized_release_fails() {
     };
     let milestones = vec![&env, milestone];
 
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
     escrow.fund();
     escrow.start_milestone(&1);
     escrow.submit_milestone(&1);
@@ -500,7 +596,14 @@ fn test_version() {
     };
     let milestones = vec![&env, milestone];
 
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
 
     assert_eq!(escrow.version(), 1);
 }
@@ -523,7 +626,14 @@ fn test_release_without_approval_fails() {
     };
     let milestones = vec![&env, milestone];
 
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
     escrow.fund();
     escrow.start_milestone(&1);
     escrow.submit_milestone(&1);
@@ -549,7 +659,14 @@ fn test_double_client_approval_fails() {
     };
     let milestones = vec![&env, milestone];
 
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
     escrow.fund();
     escrow.start_milestone(&1);
     escrow.submit_milestone(&1);
@@ -576,7 +693,14 @@ fn test_double_freelancer_confirmation_fails() {
     };
     let milestones = vec![&env, milestone];
 
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
     escrow.fund();
     escrow.start_milestone(&1);
     escrow.submit_milestone(&1);
@@ -603,7 +727,14 @@ fn test_dispute_clears_approvals() {
     };
     let milestones = vec![&env, milestone];
 
-    escrow.initialize(&setup.admin, &setup.pause_authority, &setup.client, &setup.freelancer, &setup.arbiter, &setup.token_address, &milestones);
+    escrow.initialize(
+        &setup.admin,
+        &setup.client,
+        &setup.freelancer,
+        &setup.arbiter,
+        &setup.token_address,
+        &milestones,
+    );
     escrow.fund();
     escrow.start_milestone(&1);
     escrow.submit_milestone(&1);
@@ -614,7 +745,10 @@ fn test_dispute_clears_approvals() {
 
     // Client disputes the milestone
     escrow.dispute(&1, &setup.client);
-    assert_eq!(escrow.get_milestones().get(0).unwrap().status, MilestoneStatus::Disputed);
+    assert_eq!(
+        escrow.get_milestones().get(0).unwrap().status,
+        MilestoneStatus::Disputed
+    );
 
     // Verify approvals are cleared
     assert_eq!(escrow.has_client_approval(&1), false);
