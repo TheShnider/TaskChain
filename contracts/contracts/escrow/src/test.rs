@@ -132,6 +132,7 @@ fn test_happy_path() {
     // Initialize
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -239,6 +240,7 @@ fn test_voluntary_refund() {
 
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -397,6 +399,7 @@ fn test_dispute_and_resolve_to_freelancer() {
 
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -449,6 +452,7 @@ fn test_dispute_and_resolve_to_client() {
 
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -499,6 +503,7 @@ fn test_double_initialization_fails() {
 
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -508,6 +513,7 @@ fn test_double_initialization_fails() {
     // Double initialize should trigger AlreadyInitialized error (error code 1)
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -536,6 +542,7 @@ fn test_zero_amount_fails() {
 
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -564,6 +571,7 @@ fn test_unauthorized_release_fails() {
 
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -598,6 +606,7 @@ fn test_version() {
 
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -628,6 +637,7 @@ fn test_release_without_approval_fails() {
 
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -661,6 +671,7 @@ fn test_double_client_approval_fails() {
 
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -695,6 +706,7 @@ fn test_double_freelancer_confirmation_fails() {
 
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -729,6 +741,7 @@ fn test_dispute_clears_approvals() {
 
     escrow.initialize(
         &setup.admin,
+        &setup.pause_authority,
         &setup.client,
         &setup.freelancer,
         &setup.arbiter,
@@ -848,7 +861,7 @@ fn test_successful_security_events_are_emitted() {
     assert_eq!(
         env.events()
             .all()
-            .filter_by_contract(&setup.escrow_client.address)
+            .filter_by_contract(&setup.contract_id)
             .events()
             .len(),
         2
@@ -857,7 +870,7 @@ fn test_successful_security_events_are_emitted() {
     assert_eq!(
         env.events()
             .all()
-            .filter_by_contract(&setup.escrow_client.address)
+            .filter_by_contract(&setup.contract_id)
             .events()
             .len(),
         1
@@ -868,7 +881,7 @@ fn test_successful_security_events_are_emitted() {
     assert_eq!(
         env.events()
             .all()
-            .filter_by_contract(&setup.escrow_client.address)
+            .filter_by_contract(&setup.contract_id)
             .events()
             .len(),
         1
@@ -878,7 +891,7 @@ fn test_successful_security_events_are_emitted() {
     assert_eq!(
         env.events()
             .all()
-            .filter_by_contract(&setup.escrow_client.address)
+            .filter_by_contract(&setup.contract_id)
             .events()
             .len(),
         1
@@ -888,7 +901,7 @@ fn test_successful_security_events_are_emitted() {
     assert_eq!(
         env.events()
             .all()
-            .filter_by_contract(&setup.escrow_client.address)
+            .filter_by_contract(&setup.contract_id)
             .events()
             .len(),
         1
@@ -1282,7 +1295,7 @@ fn test_pause_authority_events_queries_and_idempotency() {
         .env
         .events()
         .all()
-        .filter_by_contract(&setup.contract_id)
+        .filter_by_contract(&setup.escrow_client.address)
         .events()
         .len();
 
@@ -1303,7 +1316,7 @@ fn test_pause_authority_events_queries_and_idempotency() {
             .env
             .events()
             .all()
-            .filter_by_contract(&setup.contract_id)
+            .filter_by_contract(&setup.escrow_client.address)
             .events()
             .len(),
         event_count + 1
@@ -1314,14 +1327,20 @@ fn test_pause_authority_events_queries_and_idempotency() {
             .env
             .events()
             .all()
-            .filter_by_contract(&setup.contract_id)
+            .filter_by_contract(&setup.escrow_client.address)
             .events()
             .len(),
         event_count + 1
     );
 
-    assert_eq!(setup.escrow_client.get_pause_authority(), setup.pause_authority);
-    assert_eq!(setup.escrow_client.get_milestone_state(&1).allocated_amount, 150);
+    assert_eq!(
+        setup.escrow_client.get_pause_authority(),
+        setup.pause_authority
+    );
+    assert_eq!(
+        setup.escrow_client.get_milestone_state(&1).allocated_amount,
+        150
+    );
     assert_eq!(setup.escrow_client.get_escrow_state().allocated_amount, 150);
 
     setup.escrow_client.unpause(&setup.pause_authority);
@@ -1332,7 +1351,7 @@ fn test_pause_authority_events_queries_and_idempotency() {
             .env
             .events()
             .all()
-            .filter_by_contract(&setup.contract_id)
+            .filter_by_contract(&setup.escrow_client.address)
             .events()
             .len(),
         event_count + 2
@@ -1350,7 +1369,7 @@ fn test_paused_state_blocks_every_escrow_mutation_without_moving_funds() {
         .env
         .events()
         .all()
-        .filter_by_contract(&setup.contract_id)
+        .filter_by_contract(&setup.escrow_client.address)
         .events()
         .len();
 
@@ -1373,11 +1392,9 @@ fn test_paused_state_blocks_every_escrow_mutation_without_moving_funds() {
     assert_paused!(setup.escrow_client.try_dispute(&1, &setup.client));
     assert_paused!(setup.escrow_client.try_resolve_dispute(&1, &true));
     assert_paused!(setup.escrow_client.try_auto_expire(&setup.client, &1));
-    assert_paused!(setup.escrow_client.try_request_deadline_extension(
-        &1,
-        &20_000,
-        &setup.client
-    ));
+    assert_paused!(setup
+        .escrow_client
+        .try_request_deadline_extension(&1, &20_000, &setup.client));
     assert_paused!(setup.escrow_client.try_approve_deadline_extension(&1));
 
     assert_eq!(token_client.balance(&setup.client), 1000);
@@ -1392,7 +1409,7 @@ fn test_paused_state_blocks_every_escrow_mutation_without_moving_funds() {
             .env
             .events()
             .all()
-            .filter_by_contract(&setup.contract_id)
+            .filter_by_contract(&setup.escrow_client.address)
             .events()
             .len(),
         paused_event_count
@@ -1403,15 +1420,11 @@ fn test_paused_state_blocks_every_escrow_mutation_without_moving_funds() {
     assert_eq!(token_client.balance(&setup.client), 850);
     assert_eq!(token_client.balance(&setup.contract_id), 150);
     assert!(matches!(
-        setup
-            .escrow_client
-            .try_release(&1, &setup.pause_authority),
+        setup.escrow_client.try_release(&1, &setup.pause_authority),
         Err(Ok(Error::Unauthorized))
     ));
     assert!(matches!(
-        setup
-            .escrow_client
-            .try_refund(&1, &setup.pause_authority),
+        setup.escrow_client.try_refund(&1, &setup.pause_authority),
         Err(Ok(Error::Unauthorized))
     ));
     assert!(matches!(
@@ -1427,7 +1440,11 @@ fn test_legacy_instances_default_unpaused_and_allow_pause_authority_migration() 
     initialize_single_milestone(&setup, 150);
 
     setup.env.as_contract(&setup.contract_id, || {
-        setup.env.storage().instance().remove(&DataKey::PauseAuthority);
+        setup
+            .env
+            .storage()
+            .instance()
+            .remove(&DataKey::PauseAuthority);
         setup.env.storage().instance().remove(&DataKey::Paused);
     });
 
